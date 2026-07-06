@@ -1,0 +1,103 @@
+import { Router } from 'express';
+import { config } from '../config.js';
+import { gmailClient, getMessage, listRecentInboxMessages } from '../gmail/client.js';
+import { applyClassification } from '../gmail/labels.js';
+import { normalizeGmailMessage } from '../gmail/normalize.js';
+import { classifyEmail } from '../triage/engine.js';
+
+function requireTokens(store) {
+  const tokens = store.getTokens();
+  if (!tokens) {
+    const error = new Error('Gmail is not connected. Visit /api/auth/google first.');
+    error.status = 401;
+    throw error;
+  }
+  return tokens;
+}
+
+async function processRecentMessages(store, { force = false } = {}) {
+  const gmail = gmailClient(requireTokens(store));
+  const messageRefs = await listRecentInboxMessages(gmail, config.syncMaxMessages);
+  const processed = [];
+  const skipped = [];
+
+  for (const ref of messageRefs) {
+    if (!force && store.getMessage(ref.id)) {
+      skipped.push(ref.id);
+      continue;
+    }
+
+    const raw = await getMessage(gmail, ref.id);
+    const normalized = normalizeGmailMessage(raw);
+    const classification = classifyEmail(normalized, {
+      senderHistory: store.getSenderHistory(normalized.sender_email)
+    });
+
+    const persisted = await store.upsertMessage({
+      ...normalized,
+      ...classification,
+      processed_at: new Date().toISOString()
+    });
+
+    const shouldArchive =
+      config.archiveLowPriority &&
+      ['archive'].includes(classification.recommended_action) &&
+      !['suspicious'].includes(classification.category);
+
+    await applyClassification(gmail, store, normalized.id, classification, {
+      archive: shouldArchive
+    });
+    await store.recordSender(normalized.sender_email);
+    processed.push(persisted);
+  }
+
+  return { processed, skipped, total: messageRefs.length };
+}
+
+export function createGmailRouter(store) {
+  const router = Router();
+
+  router.post('/sync', async (req, res, next) => {
+    try {
+      const result = await processRecentMessages(store, { force: Boolean(req.body?.force) });
+      res.json(result);
+    } catch (error) {
+      res.status(error.status || 500).json({ error: error.message });
+    }
+  });
+
+  router.post('/watch', async (_req, res, next) => {
+    try {
+      if (!config.google.watchTopic) {
+        return res.status(400).json({ error: 'GMAIL_WATCH_TOPIC is not configured' });
+      }
+      const gmail = gmailClient(requireTokens(store));
+      const response = await gmail.users.watch({
+        userId: 'me',
+        requestBody: {
+          labelIds: ['INBOX'],
+          topicName: config.google.watchTopic
+        }
+      });
+      res.json(response.data);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/webhook', async (req, res, next) => {
+    try {
+      res.status(202).json({ accepted: true });
+      setImmediate(() => {
+        processRecentMessages(store).catch((error) => {
+          console.error('Webhook sync failed:', error.message);
+        });
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  return router;
+}
+

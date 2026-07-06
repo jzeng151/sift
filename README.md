@@ -1,0 +1,117 @@
+# Inbox Signal
+
+Inbox Signal is an AI-assisted Gmail decision layer. It ingests recent Gmail messages, classifies priority and risk with explainable heuristic rules, writes Gmail labels, and shows a focused dashboard with Today Queue, Grouped Noise, and Suspicious / Review sections.
+
+This MVP is intentionally not an email client. It does not send, reply to, compose, or delete email.
+
+## Project Structure
+
+```text
+docs/
+  PRD.md
+  TECHNICAL_ARCHITECTURE.md
+  APP_DATA_FLOW.md
+  DESIGN_SCHEME.md
+backend/
+  src/
+    gmail/
+    routes/
+    store/
+    triage/
+frontend/
+  src/
+    components/
+```
+
+## Requirements
+
+- Node.js 20+
+- A Google Cloud OAuth client
+- Gmail API enabled
+- Optional: Google Pub/Sub topic for Gmail watch notifications
+
+## Setup
+
+```bash
+npm install
+cp backend/.env.example backend/.env
+npm run dev
+```
+
+Update `backend/.env` with Google OAuth credentials:
+
+```bash
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REDIRECT_URI=http://localhost:4000/api/auth/google/callback
+FRONTEND_URL=http://localhost:5174
+HOST=127.0.0.1
+```
+
+Then open:
+
+- Frontend: `http://localhost:5174`
+- Backend health: `http://localhost:4000/api/health`
+
+## Google OAuth Notes
+
+Configure the OAuth consent screen and add this authorized redirect URI:
+
+```text
+http://localhost:4000/api/auth/google/callback
+```
+
+The MVP requests Gmail read and modify scopes so it can read recent messages and apply labels. Production should use encrypted token storage and a reviewed OAuth consent screen.
+
+## Running the MVP
+
+1. Start the app with `npm run dev`.
+2. Click `Connect Gmail`.
+3. Complete Google OAuth.
+4. Click `Sync`.
+5. Review classified messages in the dashboard.
+6. Use thumbs up/down feedback on classification correctness.
+
+## Gmail Labels
+
+The backend creates these labels if missing:
+
+- High Priority
+- Normal
+- Low Priority
+- Newsletter
+- Suspicious
+
+Labeling is idempotent. Reprocessing the same message does not create duplicate labels. Messages are never deleted.
+
+## Archiving
+
+Low-priority and newsletter messages are only archived when this environment variable is enabled:
+
+```bash
+ARCHIVE_LOW_PRIORITY=true
+```
+
+The default is `false`.
+
+## Data Storage
+
+The MVP stores local development data in `backend/data/store.json`. Full email body text is not persisted. The backend stores metadata, snippets, bounded body previews, scores, explanations, label state, sender history, and feedback.
+
+See [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md) for the production-oriented schema.
+
+## API Endpoints
+
+- `GET /api/health`
+- `GET /api/auth/status`
+- `GET /api/auth/google`
+- `GET /api/auth/google/callback`
+- `POST /api/gmail/sync`
+- `POST /api/gmail/watch`
+- `POST /api/gmail/webhook`
+- `GET /api/dashboard`
+- `POST /api/feedback`
+
+## Triage Rules
+
+Rules live in `backend/src/triage/rules.json`. The engine uses deterministic scores for urgency, importance, novelty, and risk. This boundary is designed so an ML classifier can later replace or augment the heuristic module without changing ingestion or UI contracts.

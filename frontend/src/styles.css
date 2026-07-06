@@ -1,0 +1,399 @@
+:root {
+  color: #14161a;
+  background: #f6f7f5;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: #f6f7f5;
+}
+
+button,
+a {
+  font: inherit;
+}
+
+.appShell {
+  min-height: 100vh;
+}
+
+.topBar {
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 1px solid #dde1e4;
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  padding: 18px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.brand {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  min-width: 220px;
+}
+
+.brand svg {
+  color: #1b67d2;
+  flex: 0 0 auto;
+}
+
+.brand h1 {
+  font-size: 20px;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.brand p {
+  color: #646d75;
+  font-size: 13px;
+  margin: 3px 0 0;
+}
+
+.topActions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.summary {
+  color: #4d5660;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 8px;
+}
+
+.summary span {
+  background: #eef1f3;
+  border: 1px solid #dde1e4;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.button {
+  align-items: center;
+  background: #1b67d2;
+  border: 1px solid #1b67d2;
+  border-radius: 8px;
+  color: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 12px;
+  text-decoration: none;
+}
+
+.button.secondary {
+  background: #ffffff;
+  color: #1b67d2;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.notice {
+  background: #ffffff;
+  border: 1px solid #dde1e4;
+  border-radius: 8px;
+  margin: 16px 24px 0;
+  padding: 12px 14px;
+}
+
+.notice.error {
+  background: #fff4f3;
+  border-color: #f0b5ae;
+  color: #9c1f16;
+}
+
+.dashboardGrid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 0.8fr);
+  padding: 18px 24px 28px;
+}
+
+.section {
+  min-width: 0;
+}
+
+.section.primary {
+  grid-row: span 2;
+}
+
+.section.quiet {
+  grid-column: 1 / -1;
+}
+
+.sectionHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.sectionHeader h2 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.sectionHeader span {
+  background: #ffffff;
+  border: 1px solid #dde1e4;
+  border-radius: 999px;
+  color: #4d5660;
+  font-size: 13px;
+  min-width: 30px;
+  padding: 4px 9px;
+  text-align: center;
+}
+
+.emailList {
+  display: grid;
+  gap: 10px;
+}
+
+.emailList.compact {
+  margin-top: 10px;
+}
+
+.emailCard {
+  background: #ffffff;
+  border: 1px solid #dde1e4;
+  border-left: 4px solid #8a929a;
+  border-radius: 8px;
+  padding: 13px;
+}
+
+.emailCard.urgent,
+.emailCard.important {
+  border-left-color: #1b67d2;
+}
+
+.emailCard.newsletter,
+.emailCard.low {
+  border-left-color: #4b8f67;
+}
+
+.emailCard.suspicious {
+  background: #fff9f8;
+  border-left-color: #c7352a;
+}
+
+.emailTopline {
+  align-items: flex-start;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.senderBlock {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sender {
+  color: #3f464d;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.timestamp {
+  color: #727b84;
+  font-size: 12px;
+}
+
+.scoreCluster {
+  align-items: center;
+  color: #1b67d2;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.suspicious .scoreCluster {
+  color: #c7352a;
+}
+
+.score {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.emailCard h3 {
+  font-size: 16px;
+  line-height: 1.25;
+  margin: 10px 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.snippet {
+  color: #535c64;
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 0 0 10px;
+}
+
+.emailMeta {
+  align-items: center;
+  color: #4d5660;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pill {
+  background: #eef4ff;
+  border: 1px solid #cbdcf7;
+  border-radius: 999px;
+  color: #174f9f;
+  padding: 3px 8px;
+}
+
+.suspicious .pill {
+  background: #fff0ee;
+  border-color: #f0b5ae;
+  color: #9c1f16;
+}
+
+.emailActions {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.explainButton,
+.iconButton {
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #d6dce0;
+  border-radius: 8px;
+  color: #283039;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 9px;
+}
+
+.feedback {
+  display: flex;
+  gap: 6px;
+}
+
+.iconButton {
+  height: 32px;
+  justify-content: center;
+  padding: 0;
+  width: 32px;
+}
+
+.iconButton.selected {
+  background: #e8f0ff;
+  border-color: #9abceb;
+  color: #1b67d2;
+}
+
+.explanations {
+  background: #f8fafb;
+  border: 1px solid #e1e6e9;
+  border-radius: 8px;
+  color: #35404a;
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 10px 0 0;
+  padding: 10px 10px 10px 26px;
+}
+
+.noiseGroups {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.noiseGroup {
+  background: #ffffff;
+  border: 1px solid #dde1e4;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.noiseGroup summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  text-transform: capitalize;
+}
+
+.noiseGroup strong {
+  color: #4b8f67;
+}
+
+.emptyState {
+  background: #ffffff;
+  border: 1px dashed #c9d0d6;
+  border-radius: 8px;
+  color: #646d75;
+  padding: 22px;
+  text-align: center;
+}
+
+@media (max-width: 880px) {
+  .topBar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .topActions {
+    justify-content: flex-start;
+  }
+
+  .dashboardGrid {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+
+  .section.primary,
+  .section.quiet {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .noiseGroups {
+    grid-template-columns: 1fr;
+  }
+}
+
