@@ -15,7 +15,7 @@ async function request(path, options = {}) {
 export const api = {
   authStatus: () => request('/api/auth/status'),
   dashboard: () => request('/api/dashboard'),
-  sync: () => request('/api/gmail/sync', { method: 'POST', body: JSON.stringify({}) }),
+  sync: () => request('/api/gmail/sync', { method: 'POST', body: JSON.stringify({ force: true }) }),
   feedback: (messageId, vote) =>
     request('/api/feedback', {
       method: 'POST',

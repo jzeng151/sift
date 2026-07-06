@@ -8,12 +8,23 @@ function EmptyState({ text }) {
   return <div className="emptyState">{text}</div>;
 }
 
+function sortEmails(emails, sortBy, sortDir) {
+  const direction = sortDir === 'asc' ? 1 : -1;
+  return [...emails].sort((a, b) => {
+    const left = sortBy === 'score' ? a.priority_score : new Date(a.timestamp).getTime();
+    const right = sortBy === 'score' ? b.priority_score : new Date(b.timestamp).getTime();
+    return (left - right) * direction;
+  });
+}
+
 export default function App() {
   const [auth, setAuth] = useState({ connected: false });
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState('');
+  const [sortBy, setSortBy] = useState('time');
+  const [sortDir, setSortDir] = useState('desc');
 
   async function load() {
     setError('');
@@ -50,6 +61,12 @@ export default function App() {
   }
 
   const summary = dashboard?.summary || {};
+  const todayQueue = sortEmails(dashboard?.todayQueue || [], sortBy, sortDir);
+  const suspiciousReview = sortEmails(dashboard?.suspiciousReview || [], sortBy, sortDir);
+  const groupedNoise = (dashboard?.groupedNoise || []).map((group) => ({
+    ...group,
+    items: sortEmails(group.items, sortBy, sortDir)
+  }));
 
   return (
     <div className="appShell">
@@ -67,6 +84,20 @@ export default function App() {
             <span>{summary.groupedNoise || 0} noise</span>
             <span>{summary.suspiciousReview || 0} review</span>
           </div>
+          <label className="sortControl">
+            <span>Sort</span>
+            <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+              <option value="time">Chronological</option>
+              <option value="score">Score</option>
+            </select>
+          </label>
+          <label className="sortControl">
+            <span>Order</span>
+            <select value={sortDir} onChange={(event) => setSortDir(event.target.value)}>
+              <option value="desc">Descending</option>
+              <option value="asc">Ascending</option>
+            </select>
+          </label>
           {!auth.connected && (
             <a className="button secondary" href={api.googleAuthUrl}>
               Connect Gmail
@@ -84,10 +115,10 @@ export default function App() {
 
       {!loading && (
         <main className="dashboardGrid">
-          <Section title="Today Queue" count={dashboard?.todayQueue?.length || 0} tone="primary">
-            {dashboard?.todayQueue?.length ? (
+          <Section title="Today Queue" count={todayQueue.length} tone="primary">
+            {todayQueue.length ? (
               <div className="emailList">
-                {dashboard.todayQueue.map((email) => (
+                {todayQueue.map((email) => (
                   <EmailCard key={email.id} email={email} onFeedback={onFeedback} />
                 ))}
               </div>
@@ -101,9 +132,9 @@ export default function App() {
             count={dashboard?.suspiciousReview?.length || 0}
             tone="danger"
           >
-            {dashboard?.suspiciousReview?.length ? (
+            {suspiciousReview.length ? (
               <div className="emailList">
-                {dashboard.suspiciousReview.map((email) => (
+                {suspiciousReview.map((email) => (
                   <EmailCard key={email.id} email={email} onFeedback={onFeedback} compact />
                 ))}
               </div>
@@ -113,10 +144,10 @@ export default function App() {
           </Section>
 
           <Section title="Grouped Noise" count={dashboard?.groupedNoise?.length || 0} tone="quiet">
-            {dashboard?.groupedNoise?.length ? (
+            {groupedNoise.length ? (
               <div className="noiseGroups">
-                {dashboard.groupedNoise.map((group) => (
-                  <details className="noiseGroup" key={group.key}>
+                {groupedNoise.map((group) => (
+                  <details className="noiseGroup" key={group.key} open>
                     <summary>
                       <span>{group.key}</span>
                       <strong>{group.count}</strong>
@@ -138,4 +169,3 @@ export default function App() {
     </div>
   );
 }
-

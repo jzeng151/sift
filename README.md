@@ -74,15 +74,19 @@ The MVP requests Gmail read and modify scopes so it can read recent messages and
 
 ## Gmail Labels
 
-The backend creates these labels if missing:
+The backend creates priority and type labels if missing:
 
-- High Priority
-- Normal
-- Low Priority
-- Newsletter
-- Suspicious
+- Priority/High
+- Priority/Normal
+- Priority/Low
+- Type/Urgent
+- Type/Important
+- Type/Normal
+- Type/Notification
+- Type/Newsletter
+- Type/Suspicious
 
-Labeling is idempotent. Reprocessing the same message does not create duplicate labels. Messages are never deleted.
+Labeling is idempotent. Reprocessing the same message removes stale app-managed labels and applies the current priority and type labels. Messages are never deleted.
 
 ## Archiving
 

@@ -86,6 +86,23 @@ a {
   padding: 6px 8px;
 }
 
+.sortControl {
+  align-items: center;
+  color: #4d5660;
+  display: inline-flex;
+  font-size: 13px;
+  gap: 6px;
+}
+
+.sortControl select {
+  background: #ffffff;
+  border: 1px solid #dde1e4;
+  border-radius: 8px;
+  color: #283039;
+  min-height: 36px;
+  padding: 6px 8px;
+}
+
 .button {
   align-items: center;
   background: #1b67d2;
@@ -396,4 +413,3 @@ a {
     grid-template-columns: 1fr;
   }
 }
-

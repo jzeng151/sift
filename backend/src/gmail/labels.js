@@ -1,21 +1,40 @@
-const labelNames = {
-  urgent: 'High Priority',
-  important: 'High Priority',
-  normal: 'Normal',
-  low: 'Low Priority',
-  newsletter: 'Newsletter',
-  suspicious: 'Suspicious'
+const priorityLabels = {
+  high: 'Priority/High',
+  normal: 'Priority/Normal',
+  low: 'Priority/Low'
 };
 
-export function labelForCategory(category) {
-  return labelNames[category] || 'Normal';
+const typeLabels = {
+  urgent: 'Type/Urgent',
+  important: 'Type/Important',
+  normal: 'Type/Normal',
+  low: 'Type/Notification',
+  newsletter: 'Type/Newsletter',
+  suspicious: 'Type/Suspicious'
+};
+
+const legacyLabels = ['High Priority', 'Normal', 'Low Priority', 'Newsletter', 'Suspicious'];
+const currentLabels = [...Object.values(priorityLabels), ...Object.values(typeLabels)];
+const managedLabels = [...currentLabels, ...legacyLabels];
+
+function priorityLabelForCategory(category) {
+  if (['urgent', 'important', 'suspicious'].includes(category)) return priorityLabels.high;
+  if (category === 'normal') return priorityLabels.normal;
+  return priorityLabels.low;
+}
+
+export function labelsForClassification(classification) {
+  return [
+    priorityLabelForCategory(classification.category),
+    typeLabels[classification.category] || typeLabels.normal
+  ];
 }
 
 export async function ensureLabels(gmail) {
   const existing = await gmail.users.labels.list({ userId: 'me' });
   const byName = new Map((existing.data.labels || []).map((label) => [label.name, label.id]));
 
-  for (const name of new Set(Object.values(labelNames))) {
+  for (const name of currentLabels) {
     if (!byName.has(name)) {
       const created = await gmail.users.labels.create({
         userId: 'me',
@@ -33,15 +52,22 @@ export async function ensureLabels(gmail) {
 }
 
 export async function applyClassification(gmail, store, messageId, classification, options = {}) {
-  const labelName = labelForCategory(classification.category);
+  const labelNames = labelsForClassification(classification);
   const existingState = store.getLabelState(messageId);
-  if (existingState?.applied_label === labelName && existingState?.archived === Boolean(options.archive)) {
+  const archived = Boolean(options.archive);
+  if (
+    JSON.stringify(existingState?.applied_labels) === JSON.stringify(labelNames) &&
+    existingState?.archived === archived
+  ) {
     return existingState;
   }
 
   const labels = await ensureLabels(gmail);
-  const addLabelIds = [labels.get(labelName)].filter(Boolean);
-  const removeLabelIds = [];
+  const addLabelIds = labelNames.map((name) => labels.get(name)).filter(Boolean);
+  const addLabelIdSet = new Set(addLabelIds);
+  const removeLabelIds = managedLabels
+    .map((name) => labels.get(name))
+    .filter((id) => id && !addLabelIdSet.has(id));
   if (options.archive) removeLabelIds.push('INBOX');
 
   await gmail.users.messages.modify({
@@ -50,8 +76,7 @@ export async function applyClassification(gmail, store, messageId, classificatio
     requestBody: { addLabelIds, removeLabelIds }
   });
 
-  const nextState = { applied_label: labelName, archived: Boolean(options.archive) };
+  const nextState = { applied_label: null, applied_labels: labelNames, archived };
   await store.saveLabelState(messageId, nextState);
   return nextState;
 }
-

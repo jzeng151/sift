@@ -17,9 +17,9 @@ function groupNoise(messages) {
   }
   return Array.from(groups.values()).map((group) => ({
     ...group,
-    items: group.items
-      .sort((a, b) => b.priority_score - a.priority_score)
-      .slice(0, 5)
+    items: group.items.sort((a, b) => {
+      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+    })
   }));
 }
 
@@ -42,8 +42,7 @@ export function createDashboardRouter(store) {
           ['urgent', 'important', 'normal'].includes(message.category)
         );
       })
-      .sort((a, b) => b.priority_score - a.priority_score)
-      .slice(0, 20);
+      .sort((a, b) => b.priority_score - a.priority_score);
 
     const noiseMessages = messages.filter((message) =>
       ['newsletter', 'low'].includes(message.category)
@@ -64,4 +63,3 @@ export function createDashboardRouter(store) {
 
   return router;
 }
-
