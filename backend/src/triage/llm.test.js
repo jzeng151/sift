@@ -15,18 +15,31 @@ const base = {
 
 const sharedDoc = applyLlmDecision(base, {
   category: 'notification',
+  priority_score: 45,
   confidence: 0.92,
   reason: 'A document was shared with the recipient.'
 });
 
 assert.equal(sharedDoc.category, 'low');
+assert.equal(sharedDoc.priority_score, 30);
 assert.equal(sharedDoc.group_key, 'notifications');
 assert.equal(sharedDoc.recommended_action, 'archive');
 assert.equal(sharedDoc.llm_category, 'low');
 
+const important = applyLlmDecision(base, {
+  category: 'important',
+  priority_score: 6,
+  confidence: 0.86,
+  reason: 'Needs a human decision.'
+});
+
+assert.equal(important.category, 'important');
+assert.equal(important.priority_score, 60);
+assert.equal(important.llm_priority_score, 60);
+
 const suspicious = applyLlmDecision(
   { ...base, category: 'suspicious', risk_score: 80, recommended_action: 'quarantine' },
-  { category: 'normal', confidence: 0.7, reason: 'Looks routine.' }
+  { category: 'normal', priority_score: 20, confidence: 0.7, reason: 'Looks routine.' }
 );
 
 assert.equal(suspicious.category, 'suspicious');

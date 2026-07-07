@@ -6,7 +6,7 @@ const priorityLabels = {
 
 const typeLabels = {
   urgent: 'Urgent',
-  important: 'Important',
+  important: 'Needs Attention',
   normal: 'Normal',
   low: 'Notification',
   newsletter: 'Newsletter',
@@ -23,6 +23,7 @@ const legacyLabels = [
   'Priority/Low',
   'Type/Urgent',
   'Type/Important',
+  'Important',
   'Type/Normal',
   'Type/Notification',
   'Type/Newsletter',

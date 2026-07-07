@@ -80,7 +80,7 @@ The backend creates priority and type labels if missing:
 - Normal
 - Low
 - Urgent
-- Important
+- Needs Attention
 - Notification
 - Newsletter
 - Marketing

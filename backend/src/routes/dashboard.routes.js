@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { scoreForCategory } from '../triage/engine.js';
 
 function isToday(timestamp) {
   const date = new Date(timestamp);
@@ -33,9 +34,15 @@ export function createDashboardRouter(store) {
   const router = Router();
 
   router.get('/', (_req, res) => {
-    const messages = store.getMessages().sort((a, b) => {
-      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
-    });
+    const messages = store
+      .getMessages()
+      .map((message) => ({
+        ...message,
+        priority_score: scoreForCategory(message.category, message.priority_score)
+      }))
+      .sort((a, b) => {
+        return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+      });
 
     const suspiciousReview = messages
       .filter((message) => message.category === 'suspicious')

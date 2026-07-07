@@ -38,6 +38,7 @@ const classification = { category: 'newsletter' };
 
 assert.deepEqual(labelsForClassification(classification), ['Low', 'Newsletter']);
 assert.deepEqual(labelsForClassification({ category: 'normal' }), ['Normal']);
+assert.deepEqual(labelsForClassification({ category: 'important' }), ['High', 'Needs Attention']);
 
 await applyClassification(gmail, store, 'message-1', classification);
 

@@ -4,6 +4,21 @@ function clamp(value) {
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
+export const categoryScoreBounds = {
+  urgent: { min: 80 },
+  important: { min: 60 },
+  newsletter: { max: 35 },
+  marketing: { max: 35 },
+  billing: { max: 55 },
+  low: { max: 30 },
+  suspicious: { min: 75 }
+};
+
+export function scoreForCategory(category, score) {
+  const bounds = categoryScoreBounds[category] || {};
+  return clamp(Math.max(bounds.min ?? 0, Math.min(bounds.max ?? 100, score)));
+}
+
 function includesAny(text, keywords) {
   return keywords.filter((keyword) => text.includes(keyword.toLowerCase()));
 }
@@ -85,7 +100,6 @@ export function classifyEmail(email, context = {}) {
   if (risk_score >= 65) {
     category = 'suspicious';
     recommended_action = 'quarantine';
-    priority_score = Math.max(priority_score, 75);
   } else if (priority_score >= 72 || urgency_score >= 72 || (billingMatches.length && urgentMatches.length)) {
     category = 'urgent';
     recommended_action = 'highlight';
@@ -95,15 +109,12 @@ export function classifyEmail(email, context = {}) {
   } else if (newsletterMatches.length) {
     category = 'newsletter';
     recommended_action = 'archive';
-    priority_score = Math.min(priority_score, 35);
   } else if (marketingMatches.length) {
     category = 'marketing';
     recommended_action = 'archive';
-    priority_score = Math.min(priority_score, 35);
   } else if (billingMatches.length) {
     category = 'billing';
     recommended_action = 'archive';
-    priority_score = Math.min(priority_score, 35);
   } else if (notificationMatches.length || priority_score < 28) {
     category = 'low';
     recommended_action = 'archive';
@@ -113,7 +124,7 @@ export function classifyEmail(email, context = {}) {
 
   return {
     category,
-    priority_score: clamp(priority_score),
+    priority_score: scoreForCategory(category, priority_score),
     risk_score,
     importance_score,
     urgency_score,
