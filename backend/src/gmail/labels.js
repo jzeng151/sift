@@ -1,20 +1,36 @@
 const priorityLabels = {
-  high: 'Priority/High',
-  normal: 'Priority/Normal',
-  low: 'Priority/Low'
+  high: 'High',
+  normal: 'Normal',
+  low: 'Low'
 };
 
 const typeLabels = {
-  urgent: 'Type/Urgent',
-  important: 'Type/Important',
-  normal: 'Type/Normal',
-  low: 'Type/Notification',
-  newsletter: 'Type/Newsletter',
-  suspicious: 'Type/Suspicious'
+  urgent: 'Urgent',
+  important: 'Important',
+  normal: 'Normal',
+  low: 'Notification',
+  newsletter: 'Newsletter',
+  marketing: 'Marketing',
+  billing: 'Billing',
+  suspicious: 'Suspicious'
 };
 
-const legacyLabels = ['High Priority', 'Normal', 'Low Priority', 'Newsletter', 'Suspicious'];
-const currentLabels = [...Object.values(priorityLabels), ...Object.values(typeLabels)];
+const legacyLabels = [
+  'High Priority',
+  'Low Priority',
+  'Priority/High',
+  'Priority/Normal',
+  'Priority/Low',
+  'Type/Urgent',
+  'Type/Important',
+  'Type/Normal',
+  'Type/Notification',
+  'Type/Newsletter',
+  'Type/Marketing',
+  'Type/Billing',
+  'Type/Suspicious'
+];
+const currentLabels = [...new Set([...Object.values(priorityLabels), ...Object.values(typeLabels)])];
 const managedLabels = [...currentLabels, ...legacyLabels];
 
 function priorityLabelForCategory(category) {
@@ -24,10 +40,10 @@ function priorityLabelForCategory(category) {
 }
 
 export function labelsForClassification(classification) {
-  return [
+  return [...new Set([
     priorityLabelForCategory(classification.category),
     typeLabels[classification.category] || typeLabels.normal
-  ];
+  ])];
 }
 
 export async function ensureLabels(gmail) {

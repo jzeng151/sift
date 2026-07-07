@@ -36,15 +36,16 @@ const store = {
 
 const classification = { category: 'newsletter' };
 
-assert.deepEqual(labelsForClassification(classification), ['Priority/Low', 'Type/Newsletter']);
+assert.deepEqual(labelsForClassification(classification), ['Low', 'Newsletter']);
+assert.deepEqual(labelsForClassification({ category: 'normal' }), ['Normal']);
 
 await applyClassification(gmail, store, 'message-1', classification);
 
 assert.deepEqual(modifyRequest.requestBody.addLabelIds, [
-  idFor('Priority/Low'),
-  idFor('Type/Newsletter')
+  idFor('Low'),
+  idFor('Newsletter')
 ]);
 assert(modifyRequest.requestBody.removeLabelIds.includes(idFor('High Priority')));
-assert(modifyRequest.requestBody.removeLabelIds.includes(idFor('Newsletter')));
-assert(!modifyRequest.requestBody.removeLabelIds.includes(idFor('Priority/Low')));
-assert.deepEqual(store.state.applied_labels, ['Priority/Low', 'Type/Newsletter']);
+assert(!modifyRequest.requestBody.removeLabelIds.includes(idFor('Newsletter')));
+assert(!modifyRequest.requestBody.removeLabelIds.includes(idFor('Low')));
+assert.deepEqual(store.state.applied_labels, ['Low', 'Newsletter']);

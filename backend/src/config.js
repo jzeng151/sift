@@ -15,6 +15,11 @@ export const config = {
       'http://localhost:4000/api/auth/google/callback',
     watchTopic: process.env.GMAIL_WATCH_TOPIC
   },
+  openai: {
+    apiKey: process.env.OPENAI_API_KEY,
+    model: process.env.OPENAI_CLASSIFIER_MODEL || 'gpt-5.5',
+    classify: process.env.OPENAI_CLASSIFY !== 'false' && Boolean(process.env.OPENAI_API_KEY)
+  },
   syncMaxMessages: Number(process.env.SYNC_MAX_MESSAGES || 25),
   archiveLowPriority: process.env.ARCHIVE_LOW_PRIORITY === 'true',
   storePath: process.env.STORE_PATH || './data/store.json'

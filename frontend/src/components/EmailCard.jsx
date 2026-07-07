@@ -6,8 +6,10 @@ const categoryLabels = {
   urgent: 'Urgent',
   important: 'Important',
   normal: 'Normal',
-  low: 'Low',
+  low: 'Notification',
   newsletter: 'Newsletter',
+  marketing: 'Marketing',
+  billing: 'Billing',
   suspicious: 'Suspicious'
 };
 
@@ -56,4 +58,3 @@ export function EmailCard({ email, onFeedback, compact = false }) {
     </article>
   );
 }
-

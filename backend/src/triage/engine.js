@@ -30,6 +30,7 @@ export function classifyEmail(email, context = {}) {
   const newsletterMatches = includesAny(text, rules.newsletterKeywords);
   const notificationMatches = includesAny(text, rules.notificationKeywords);
   const marketingMatches = includesAny(text, rules.marketingKeywords);
+  const billingMatches = includesAny(text, rules.billingKeywords);
   const suspiciousMatches = includesAny(text, rules.suspiciousKeywords);
 
   const suspiciousTld = rules.suspiciousTlds.find((tld) => senderDomain.endsWith(tld));
@@ -51,6 +52,7 @@ export function classifyEmail(email, context = {}) {
   if (newsletterMatches.length) explanation.push('Newsletter pattern detected');
   if (notificationMatches.length) explanation.push('Automated notification pattern detected');
   if (marketingMatches.length) explanation.push('Marketing language detected');
+  if (billingMatches.length) explanation.push('Billing pattern detected');
   if (suspiciousTld) {
     risk_score += 25;
     explanation.push(`Sender domain uses suspicious TLD: ${suspiciousTld}`);
@@ -60,7 +62,7 @@ export function classifyEmail(email, context = {}) {
     explanation.push('Sender name references a trusted brand but domain does not match');
   }
 
-  if (newsletterMatches.length || marketingMatches.length) {
+  if (newsletterMatches.length || marketingMatches.length || billingMatches.length) {
     urgency_score -= 10;
     importance_score -= 15;
   }
@@ -84,16 +86,24 @@ export function classifyEmail(email, context = {}) {
     category = 'suspicious';
     recommended_action = 'quarantine';
     priority_score = Math.max(priority_score, 75);
-  } else if (newsletterMatches.length || marketingMatches.length) {
-    category = 'newsletter';
-    recommended_action = 'archive';
-    priority_score = Math.min(priority_score, 35);
-  } else if (priority_score >= 72 || urgency_score >= 72) {
+  } else if (priority_score >= 72 || urgency_score >= 72 || (billingMatches.length && urgentMatches.length)) {
     category = 'urgent';
     recommended_action = 'highlight';
   } else if (priority_score >= 55 || importance_score >= 55) {
     category = 'important';
     recommended_action = 'highlight';
+  } else if (newsletterMatches.length) {
+    category = 'newsletter';
+    recommended_action = 'archive';
+    priority_score = Math.min(priority_score, 35);
+  } else if (marketingMatches.length) {
+    category = 'marketing';
+    recommended_action = 'archive';
+    priority_score = Math.min(priority_score, 35);
+  } else if (billingMatches.length) {
+    category = 'billing';
+    recommended_action = 'archive';
+    priority_score = Math.min(priority_score, 35);
   } else if (notificationMatches.length || priority_score < 28) {
     category = 'low';
     recommended_action = 'archive';
@@ -110,14 +120,19 @@ export function classifyEmail(email, context = {}) {
     novelty_score,
     explanation,
     recommended_action,
-    group_key: groupKey(category, email)
+    group_key: groupKey(category)
   };
 }
 
-function groupKey(category, email) {
+export function recommendedActionForCategory(category) {
+  if (category === 'suspicious') return 'quarantine';
+  if (['urgent', 'important'].includes(category)) return 'highlight';
+  if (category === 'normal') return 'inbox';
+  return 'archive';
+}
+
+export function groupKey(category) {
   if (category === 'newsletter') return 'newsletters';
   if (category === 'low') return 'notifications';
-  const subject = email.subject.toLowerCase();
-  if (/sale|discount|webinar|ebook/.test(subject)) return 'marketing';
   return category;
 }

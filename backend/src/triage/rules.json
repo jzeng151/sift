@@ -2,8 +2,9 @@
   "urgentKeywords": ["urgent", "asap", "due today", "overdue", "deadline", "action required", "payment due", "invoice", "security alert"],
   "importantKeywords": ["contract", "proposal", "customer", "client", "renewal", "approval", "meeting", "interview", "legal", "incident"],
   "newsletterKeywords": ["unsubscribe", "newsletter", "digest", "weekly update", "view in browser", "view this post on the web", "manage preferences", "posted new notes"],
-  "notificationKeywords": ["notification", "no-reply", "noreply", "receipt", "confirmation", "alert"],
-  "marketingKeywords": ["sale", "discount", "limited offer", "webinar", "ebook", "download now"],
+  "notificationKeywords": ["notification", "no-reply", "noreply", "confirmation", "alert"],
+  "marketingKeywords": ["sale", "discount", "limited offer", "ebook", "download now", "marketing@", "last lesson", "personalize your experience"],
+  "billingKeywords": ["billing", "bill", "receipt", "statement", "subscription", "charged", "payment received", "paid", "order confirmation"],
   "suspiciousKeywords": ["verify your account", "password expires", "gift card", "wire transfer", "crypto", "login attempt", "unusual activity"],
   "suspiciousTlds": [".zip", ".mov", ".tk", ".top", ".xyz"],
   "trustedDomains": ["google.com", "github.com", "microsoft.com", "apple.com", "amazon.com", "stripe.com"]

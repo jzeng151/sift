@@ -17,6 +17,14 @@ function sortEmails(emails, sortBy, sortDir) {
   });
 }
 
+const groupLabels = {
+  important: 'Important',
+  newsletters: 'Newsletters',
+  notifications: 'Notifications',
+  marketing: 'Marketing',
+  billing: 'Billing'
+};
+
 export default function App() {
   const [auth, setAuth] = useState({ connected: false });
   const [dashboard, setDashboard] = useState(null);
@@ -149,7 +157,7 @@ export default function App() {
                 {groupedNoise.map((group) => (
                   <details className="noiseGroup" key={group.key} open>
                     <summary>
-                      <span>{group.key}</span>
+                      <span>{groupLabels[group.key] || group.key}</span>
                       <strong>{group.count}</strong>
                     </summary>
                     <div className="emailList compact">

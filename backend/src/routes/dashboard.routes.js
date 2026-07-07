@@ -15,12 +15,18 @@ function groupNoise(messages) {
     group.items.push(message);
     groups.set(key, group);
   }
-  return Array.from(groups.values()).map((group) => ({
-    ...group,
-    items: group.items.sort((a, b) => {
-      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
-    })
-  }));
+  return Array.from(groups.values())
+    .map((group) => ({
+      ...group,
+      items: group.items.sort((a, b) => {
+        return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+      })
+    }))
+    .sort((a, b) => {
+      if (a.key === 'important') return -1;
+      if (b.key === 'important') return 1;
+      return 0;
+    });
 }
 
 export function createDashboardRouter(store) {
@@ -39,13 +45,13 @@ export function createDashboardRouter(store) {
       .filter((message) => {
         return (
           isToday(message.timestamp) &&
-          ['urgent', 'important', 'normal'].includes(message.category)
+          ['urgent', 'normal'].includes(message.category)
         );
       })
       .sort((a, b) => b.priority_score - a.priority_score);
 
     const noiseMessages = messages.filter((message) =>
-      ['newsletter', 'low'].includes(message.category)
+      ['important', 'newsletter', 'low', 'marketing', 'billing'].includes(message.category)
     );
 
     res.json({

@@ -76,15 +76,16 @@ The MVP requests Gmail read and modify scopes so it can read recent messages and
 
 The backend creates priority and type labels if missing:
 
-- Priority/High
-- Priority/Normal
-- Priority/Low
-- Type/Urgent
-- Type/Important
-- Type/Normal
-- Type/Notification
-- Type/Newsletter
-- Type/Suspicious
+- High
+- Normal
+- Low
+- Urgent
+- Important
+- Notification
+- Newsletter
+- Marketing
+- Billing
+- Suspicious
 
 Labeling is idempotent. Reprocessing the same message removes stale app-managed labels and applies the current priority and type labels. Messages are never deleted.
 
@@ -119,3 +120,5 @@ See [Technical Architecture](docs/TECHNICAL_ARCHITECTURE.md) for the production-
 ## Triage Rules
 
 Rules live in `backend/src/triage/rules.json`. The engine uses deterministic scores for urgency, importance, novelty, and risk. This boundary is designed so an ML classifier can later replace or augment the heuristic module without changing ingestion or UI contracts.
+
+Set `OPENAI_API_KEY` to enable the OpenAI classification layer. It runs after the deterministic rules and can correct noisy categories while preserving high-risk suspicious rule matches. Set `OPENAI_CLASSIFY=false` to disable it.

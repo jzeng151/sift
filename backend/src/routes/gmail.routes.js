@@ -4,6 +4,7 @@ import { gmailClient, getMessage, listRecentInboxMessages } from '../gmail/clien
 import { applyClassification } from '../gmail/labels.js';
 import { normalizeGmailMessage } from '../gmail/normalize.js';
 import { classifyEmail } from '../triage/engine.js';
+import { classifyEmailWithLlm } from '../triage/llm.js';
 
 function requireTokens(store) {
   const tokens = store.getTokens();
@@ -15,23 +16,24 @@ function requireTokens(store) {
   return tokens;
 }
 
-async function processRecentMessages(store, { force = false } = {}) {
+async function processRecentMessages(store) {
   const gmail = gmailClient(requireTokens(store));
   const messageRefs = await listRecentInboxMessages(gmail, config.syncMaxMessages);
   const processed = [];
   const skipped = [];
 
   for (const ref of messageRefs) {
-    if (!force && store.getMessage(ref.id)) {
+    if (store.getMessage(ref.id)) {
       skipped.push(ref.id);
       continue;
     }
 
     const raw = await getMessage(gmail, ref.id);
     const normalized = normalizeGmailMessage(raw);
-    const classification = classifyEmail(normalized, {
+    const ruleClassification = classifyEmail(normalized, {
       senderHistory: store.getSenderHistory(normalized.sender_email)
     });
+    const classification = await classifyEmailWithLlm(normalized, ruleClassification);
 
     const persisted = await store.upsertMessage({
       ...normalized,
@@ -59,7 +61,7 @@ export function createGmailRouter(store) {
 
   router.post('/sync', async (req, res, next) => {
     try {
-      const result = await processRecentMessages(store, { force: Boolean(req.body?.force) });
+      const result = await processRecentMessages(store);
       res.json(result);
     } catch (error) {
       res.status(error.status || 500).json({ error: error.message });
@@ -100,4 +102,3 @@ export function createGmailRouter(store) {
 
   return router;
 }
-

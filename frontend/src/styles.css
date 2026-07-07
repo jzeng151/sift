@@ -216,7 +216,9 @@ a {
 }
 
 .emailCard.newsletter,
-.emailCard.low {
+.emailCard.low,
+.emailCard.marketing,
+.emailCard.billing {
   border-left-color: #4b8f67;
 }
 
