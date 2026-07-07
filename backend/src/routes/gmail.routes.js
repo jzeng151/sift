@@ -59,6 +59,33 @@ async function processRecentMessages(store) {
 export function createGmailRouter(store) {
   const router = Router();
 
+  router.get('/messages/:id', async (req, res) => {
+    try {
+      if (!store.getMessage(req.params.id)) {
+        return res.status(404).json({ error: 'Message not found' });
+      }
+      const gmail = gmailClient(requireTokens(store));
+      const raw = await getMessage(gmail, req.params.id);
+      res.json(normalizeGmailMessage(raw));
+    } catch (error) {
+      res.status(error.status || 500).json({ error: error.message });
+    }
+  });
+
+  router.delete('/messages/:id', async (req, res) => {
+    try {
+      if (!store.getMessage(req.params.id)) {
+        return res.status(404).json({ error: 'Message not found' });
+      }
+      const gmail = gmailClient(requireTokens(store));
+      await gmail.users.messages.trash({ userId: 'me', id: req.params.id });
+      await store.deleteMessage(req.params.id);
+      res.json({ deleted: true });
+    } catch (error) {
+      res.status(error.status || 500).json({ error: error.message });
+    }
+  });
+
   router.post('/sync', async (req, res, next) => {
     try {
       const result = await processRecentMessages(store);

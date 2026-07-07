@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, ExternalLink, MailOpen, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { FeedbackButtons } from './FeedbackButtons.jsx';
 
@@ -13,9 +13,21 @@ const categoryLabels = {
   suspicious: 'Suspicious'
 };
 
-export function EmailCard({ email, onFeedback, compact = false }) {
+export function EmailCard({ email, onFeedback, onDelete, onOpen, compact = false }) {
   const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const date = email.timestamp ? new Date(email.timestamp) : null;
+  const gmailUrl = `https://mail.google.com/mail/u/0/#all/${email.thread_id || email.id}`;
+
+  async function deleteEmail() {
+    if (!window.confirm('Move this email to Gmail trash?')) return;
+    setDeleting(true);
+    try {
+      await onDelete(email.id);
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <article className={`emailCard ${email.category}`}>
@@ -41,10 +53,21 @@ export function EmailCard({ email, onFeedback, compact = false }) {
       </div>
 
       <div className="emailActions">
-        <button className="explainButton" type="button" onClick={() => setOpen((value) => !value)}>
-          {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-          Why
-        </button>
+        <div className="cardActionGroup">
+          <button className="explainButton" type="button" onClick={() => setOpen((value) => !value)}>
+            {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            Why
+          </button>
+          <button className="iconButton" type="button" aria-label="View email" title="View email" onClick={() => onOpen(email.id)}>
+            <MailOpen size={16} />
+          </button>
+          <a className="iconButton" href={gmailUrl} target="_blank" rel="noreferrer" aria-label="Open in Gmail" title="Open in Gmail">
+            <ExternalLink size={16} />
+          </a>
+          <button className="iconButton danger" type="button" disabled={deleting} aria-label="Delete email" title="Delete email" onClick={deleteEmail}>
+            <Trash2 size={16} />
+          </button>
+        </div>
         <FeedbackButtons messageId={email.id} onFeedback={onFeedback} />
       </div>
 

@@ -33,6 +33,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [sortBy, setSortBy] = useState('time');
   const [sortDir, setSortDir] = useState('desc');
+  const [viewer, setViewer] = useState({ open: false, loading: false, email: null });
 
   async function load() {
     setError('');
@@ -64,6 +65,27 @@ export default function App() {
     try {
       await api.feedback(messageId, vote);
     } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function onDelete(messageId) {
+    try {
+      await api.deleteMessage(messageId);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function onOpen(messageId) {
+    setViewer({ open: true, loading: true, email: null });
+    setError('');
+    try {
+      const email = await api.message(messageId);
+      setViewer({ open: true, loading: false, email });
+    } catch (err) {
+      setViewer({ open: false, loading: false, email: null });
       setError(err.message);
     }
   }
@@ -127,7 +149,7 @@ export default function App() {
             {todayQueue.length ? (
               <div className="emailList">
                 {todayQueue.map((email) => (
-                  <EmailCard key={email.id} email={email} onFeedback={onFeedback} />
+                  <EmailCard key={email.id} email={email} onFeedback={onFeedback} onDelete={onDelete} onOpen={onOpen} />
                 ))}
               </div>
             ) : (
@@ -143,7 +165,7 @@ export default function App() {
             {suspiciousReview.length ? (
               <div className="emailList">
                 {suspiciousReview.map((email) => (
-                  <EmailCard key={email.id} email={email} onFeedback={onFeedback} compact />
+                  <EmailCard key={email.id} email={email} onFeedback={onFeedback} onDelete={onDelete} onOpen={onOpen} compact />
                 ))}
               </div>
             ) : (
@@ -162,7 +184,7 @@ export default function App() {
                     </summary>
                     <div className="emailList compact">
                       {group.items.map((email) => (
-                        <EmailCard key={email.id} email={email} onFeedback={onFeedback} compact />
+                        <EmailCard key={email.id} email={email} onFeedback={onFeedback} onDelete={onDelete} onOpen={onOpen} compact />
                       ))}
                     </div>
                   </details>
@@ -173,6 +195,30 @@ export default function App() {
             )}
           </Section>
         </main>
+      )}
+
+      {viewer.open && (
+        <div className="modalBackdrop" role="presentation" onClick={() => setViewer({ open: false, loading: false, email: null })}>
+          <section className="emailModal" role="dialog" aria-modal="true" aria-label="Email message" onClick={(event) => event.stopPropagation()}>
+            {viewer.loading ? (
+              <div className="notice">Loading email...</div>
+            ) : (
+              <>
+                <header className="modalHeader">
+                  <div>
+                    <h2>{viewer.email.subject}</h2>
+                    <p>{viewer.email.from}</p>
+                    <p>{new Date(viewer.email.timestamp).toLocaleString()}</p>
+                  </div>
+                  <button className="button secondary" type="button" onClick={() => setViewer({ open: false, loading: false, email: null })}>
+                    Close
+                  </button>
+                </header>
+                <pre className="emailBody">{viewer.email.body || viewer.email.snippet || 'No plain-text body available.'}</pre>
+              </>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );

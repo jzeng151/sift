@@ -16,6 +16,8 @@ export const api = {
   authStatus: () => request('/api/auth/status'),
   dashboard: () => request('/api/dashboard'),
   sync: () => request('/api/gmail/sync', { method: 'POST' }),
+  message: (messageId) => request(`/api/gmail/messages/${messageId}`),
+  deleteMessage: (messageId) => request(`/api/gmail/messages/${messageId}`, { method: 'DELETE' }),
   feedback: (messageId, vote) =>
     request('/api/feedback', {
       method: 'POST',

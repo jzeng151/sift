@@ -309,8 +309,14 @@ a {
 .emailActions {
   align-items: center;
   display: flex;
+  gap: 8px;
   justify-content: space-between;
   margin-top: 10px;
+}
+
+.cardActionGroup {
+  display: flex;
+  gap: 6px;
 }
 
 .explainButton,
@@ -337,6 +343,15 @@ a {
   justify-content: center;
   padding: 0;
   width: 32px;
+}
+
+.iconButton.danger {
+  color: #9c1f16;
+}
+
+.iconButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .iconButton.selected {
@@ -390,6 +405,53 @@ a {
   text-align: center;
 }
 
+.modalBackdrop {
+  background: rgb(20 22 26 / 0.48);
+  inset: 0;
+  padding: 24px;
+  position: fixed;
+  z-index: 5;
+}
+
+.emailModal {
+  background: #ffffff;
+  border-radius: 8px;
+  margin: 0 auto;
+  max-height: calc(100vh - 48px);
+  max-width: 860px;
+  overflow: auto;
+  padding: 18px;
+}
+
+.modalHeader {
+  align-items: flex-start;
+  border-bottom: 1px solid #dde1e4;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding-bottom: 12px;
+}
+
+.modalHeader h2 {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.modalHeader p {
+  color: #535c64;
+  font-size: 13px;
+  margin: 3px 0;
+  overflow-wrap: anywhere;
+}
+
+.emailBody {
+  color: #283039;
+  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  margin: 14px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 @media (max-width: 880px) {
   .topBar {
     align-items: stretch;
@@ -413,5 +475,17 @@ a {
 
   .noiseGroups {
     grid-template-columns: 1fr;
+  }
+
+  .modalBackdrop {
+    padding: 10px;
+  }
+
+  .emailModal {
+    max-height: calc(100vh - 20px);
+  }
+
+  .modalHeader {
+    flex-direction: column;
   }
 }

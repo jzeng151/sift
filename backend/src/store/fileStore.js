@@ -46,6 +46,12 @@ export class FileStore {
     return this.state.messages[id];
   }
 
+  async deleteMessage(id) {
+    delete this.state.messages[id];
+    delete this.state.labelState[id];
+    await this.flush();
+  }
+
   async upsertMessage(message) {
     const persisted = {
       ...message,
@@ -99,4 +105,3 @@ export class FileStore {
     return feedback;
   }
 }
-
