@@ -13,10 +13,12 @@ const responseFormat = {
     properties: {
       category: { type: 'string', enum: categories },
       priority_score: { type: 'integer', minimum: 0, maximum: 100 },
+      risk_score: { type: 'integer', minimum: 0, maximum: 100 },
+      urgency_score: { type: 'integer', minimum: 0, maximum: 100 },
       confidence: { type: 'number', minimum: 0, maximum: 1 },
       reason: { type: 'string', maxLength: 220 }
     },
-    required: ['category', 'priority_score', 'confidence', 'reason']
+    required: ['category', 'priority_score', 'risk_score', 'urgency_score', 'confidence', 'reason']
   }
 };
 
@@ -35,6 +37,10 @@ function emailPayload(email, baseClassification) {
 
 function normalizeCategory(category) {
   return category === 'notification' ? 'low' : category;
+}
+
+function scoreOrFallback(score, fallback) {
+  return Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : fallback;
 }
 
 function extractOutputText(data) {
@@ -62,14 +68,20 @@ export function applyLlmDecision(baseClassification, decision) {
 
   const category = normalizeCategory(decision.category);
   const priority_score = scoreForCategory(category, decision.priority_score ?? baseClassification.priority_score);
+  const risk_score = scoreOrFallback(decision.risk_score, baseClassification.risk_score);
+  const urgency_score = scoreOrFallback(decision.urgency_score, baseClassification.urgency_score);
   return {
     ...baseClassification,
     category,
     priority_score,
+    risk_score,
+    urgency_score,
     recommended_action: recommendedActionForCategory(category),
     group_key: groupKey(category),
     llm_category: category,
     llm_priority_score: priority_score,
+    llm_risk_score: risk_score,
+    llm_urgency_score: urgency_score,
     llm_confidence: decision.confidence,
     llm_reason: decision.reason,
     explanation: [...baseClassification.explanation, `LLM classification: ${decision.reason}`]
@@ -94,7 +106,7 @@ export async function classifyEmailWithLlm(email, baseClassification) {
           {
             role: 'system',
             content:
-              'Classify one email for an inbox triage app. Pick the category that best describes the sender intent, not just keywords. Newsletter is recurring editorial/digest content. Notification is automated account, workflow, document sharing, scheduling, or status mail. Marketing is promotional, sales, product activation, or re-engagement mail. Billing is receipts, invoices, statements, charges, subscription, or payment confirmations. Urgent and important require human attention. Suspicious is likely phishing or unsafe. Return JSON only. Set priority_score within the supplied score_bounds for the chosen category.'
+              'Classify one email for an inbox triage app. Pick the category that best describes the sender intent, not just keywords. Newsletter is recurring editorial/digest content. Notification is automated account, workflow, document sharing, scheduling, or status mail. Marketing is promotional, sales, product activation, or re-engagement mail. Billing is receipts, invoices, statements, charges, subscription, or payment confirmations. Urgent and important require human attention. Suspicious is likely phishing or unsafe. Return JSON only. Set priority_score within the supplied score_bounds for the chosen category. Set risk_score and urgency_score from 0 to 100.'
           },
           {
             role: 'user',

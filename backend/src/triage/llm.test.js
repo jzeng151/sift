@@ -16,6 +16,8 @@ const base = {
 const sharedDoc = applyLlmDecision(base, {
   category: 'notification',
   priority_score: 45,
+  risk_score: 8,
+  urgency_score: 22,
   confidence: 0.92,
   reason: 'A document was shared with the recipient.'
 });
@@ -25,6 +27,10 @@ assert.equal(sharedDoc.priority_score, 30);
 assert.equal(sharedDoc.group_key, 'notifications');
 assert.equal(sharedDoc.recommended_action, 'archive');
 assert.equal(sharedDoc.llm_category, 'low');
+assert.equal(sharedDoc.risk_score, 8);
+assert.equal(sharedDoc.urgency_score, 22);
+assert.equal(sharedDoc.llm_risk_score, 8);
+assert.equal(sharedDoc.llm_urgency_score, 22);
 
 const important = applyLlmDecision(base, {
   category: 'important',
@@ -35,6 +41,8 @@ const important = applyLlmDecision(base, {
 
 assert.equal(important.category, 'important');
 assert.equal(important.priority_score, 60);
+assert.equal(important.risk_score, base.risk_score);
+assert.equal(important.urgency_score, base.urgency_score);
 assert.equal(important.llm_priority_score, 60);
 
 const suspicious = applyLlmDecision(

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 const emptyState = {
   tokens: null,
+  lastSyncedAt: null,
   messages: {},
   senderHistory: {},
   labelState: {},
@@ -42,6 +43,16 @@ export class FileStore {
     return Object.values(this.state.messages);
   }
 
+  getLastSyncedAt() {
+    return this.state.lastSyncedAt || null;
+  }
+
+  async markSynced() {
+    this.state.lastSyncedAt = new Date().toISOString();
+    await this.flush();
+    return this.state.lastSyncedAt;
+  }
+
   getMessage(id) {
     return this.state.messages[id];
   }
@@ -61,6 +72,17 @@ export class FileStore {
     this.state.messages[message.id] = persisted;
     await this.flush();
     return persisted;
+  }
+
+  async updateMessage(id, patch) {
+    if (!this.state.messages[id]) return null;
+    this.state.messages[id] = {
+      ...this.state.messages[id],
+      ...patch,
+      updated_at: new Date().toISOString()
+    };
+    await this.flush();
+    return this.state.messages[id];
   }
 
   getSenderHistory(senderEmail) {

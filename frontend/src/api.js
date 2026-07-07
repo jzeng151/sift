@@ -18,6 +18,11 @@ export const api = {
   sync: () => request('/api/gmail/sync', { method: 'POST' }),
   message: (messageId) => request(`/api/gmail/messages/${messageId}`),
   deleteMessage: (messageId) => request(`/api/gmail/messages/${messageId}`, { method: 'DELETE' }),
+  moveMessage: (messageId, category) =>
+    request(`/api/gmail/messages/${messageId}/category`, {
+      method: 'PATCH',
+      body: JSON.stringify({ category })
+    }),
   feedback: (messageId, vote) =>
     request('/api/feedback', {
       method: 'POST',

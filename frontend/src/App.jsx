@@ -1,4 +1,4 @@
-import { Inbox, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, Columns3, Filter, List, Menu, Moon, RefreshCw, Rows3, Settings, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import { EmailCard } from './components/EmailCard.jsx';
@@ -25,6 +25,37 @@ const groupLabels = {
   billing: 'Billing'
 };
 
+const groupOrder = ['important', 'notifications', 'newsletters', 'marketing', 'billing'];
+
+const layoutOptions = [
+  { key: 'stacked', label: 'Stacked list', Icon: Rows3 },
+  { key: 'columns', label: 'Columns', Icon: Columns3 },
+  { key: 'accordion', label: 'Accordion', Icon: Menu }
+];
+
+const densityOptions = [
+  { key: 'card', label: 'Comfortable cards', Icon: Rows3 },
+  { key: 'list', label: 'Compact list', Icon: List }
+];
+
+const sortOptions = [
+  { key: 'score-desc', label: 'Urgency - high to low', sortBy: 'score', sortDir: 'desc' },
+  { key: 'score-asc', label: 'Urgency - low to high', sortBy: 'score', sortDir: 'asc' },
+  { key: 'time-desc', label: 'Newest first', sortBy: 'time', sortDir: 'desc' },
+  { key: 'time-asc', label: 'Oldest first', sortBy: 'time', sortDir: 'asc' }
+];
+
+function lastSyncLabel(timestamp, syncing) {
+  if (syncing) return 'now...';
+  if (!timestamp) return 'never';
+  const seconds = Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000);
+  if (seconds < 12) return 'just now';
+  if (seconds < 60) return 'moments ago';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return new Date(timestamp).toLocaleDateString();
+}
+
 export default function App() {
   const [auth, setAuth] = useState({ connected: false });
   const [dashboard, setDashboard] = useState(null);
@@ -33,7 +64,14 @@ export default function App() {
   const [error, setError] = useState('');
   const [sortBy, setSortBy] = useState('time');
   const [sortDir, setSortDir] = useState('desc');
+  const [theme, setTheme] = useState('dark');
+  const [layout, setLayout] = useState('stacked');
+  const [density, setDensity] = useState('card');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState({});
   const [viewer, setViewer] = useState({ open: false, loading: false, email: null });
+  const [, setClock] = useState(Date.now());
 
   async function load() {
     setError('');
@@ -46,6 +84,11 @@ export default function App() {
     load()
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 30000);
+    return () => clearInterval(timer);
   }, []);
 
   async function sync() {
@@ -78,6 +121,15 @@ export default function App() {
     }
   }
 
+  async function onMove(messageId, category) {
+    try {
+      await api.moveMessage(messageId, category);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function onOpen(messageId) {
     setViewer({ open: true, loading: true, email: null });
     setError('');
@@ -91,52 +143,74 @@ export default function App() {
   }
 
   const summary = dashboard?.summary || {};
+  const synced = lastSyncLabel(dashboard?.lastSyncedAt, syncing);
   const todayQueue = sortEmails(dashboard?.todayQueue || [], sortBy, sortDir);
   const suspiciousReview = sortEmails(dashboard?.suspiciousReview || [], sortBy, sortDir);
   const groupedNoise = (dashboard?.groupedNoise || []).map((group) => ({
     ...group,
     items: sortEmails(group.items, sortBy, sortDir)
-  }));
+  })).sort((a, b) => groupOrder.indexOf(a.key) - groupOrder.indexOf(b.key));
+  const sortKey = `${sortBy}-${sortDir}`;
+  const sortLabel = sortOptions.find((option) => option.key === sortKey)?.label || 'Newest first';
+  const layoutLabel = layoutOptions.find((option) => option.key === layout)?.label || 'Stacked list';
+  const densityLabel = density === 'card' ? 'Comfortable' : 'Compact';
+  const compactCards = density === 'list';
+  const collapsible = layout === 'accordion';
+  const sectionToggle = (key) =>
+    collapsible ? () => setCollapsed((value) => ({ ...value, [key]: !value[key] })) : undefined;
 
   return (
-    <div className="appShell">
+    <div className={`appShell layout-${layout}`} data-theme={theme}>
       <header className="topBar">
         <div className="brand">
-          <Inbox size={24} />
+          <div className="brandMark">
+            <Filter size={19} />
+          </div>
           <div>
-            <h1>Inbox Signal</h1>
+            <h1>Sift</h1>
             <p>Decision layer for Gmail attention triage</p>
           </div>
         </div>
         <div className="topActions">
-          <div className="summary">
-            <span>{summary.todayQueue || 0} today</span>
-            <span>{summary.groupedNoise || 0} noise</span>
-            <span>{summary.suspiciousReview || 0} review</span>
+          <span className="syncStatus">Synced {synced}</span>
+          <button className="iconButton" type="button" disabled={!auth.connected || syncing} title="Sync inbox" aria-label="Sync inbox" onClick={sync}>
+            <RefreshCw size={17} className={syncing ? 'spin' : ''} />
+          </button>
+          <button className="iconButton" type="button" title="Toggle theme" aria-label="Toggle theme" onClick={() => setTheme((value) => (value === 'dark' ? 'light' : 'dark'))}>
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <div className="settingsWrap">
+            <button className={settingsOpen ? 'iconButton active' : 'iconButton'} type="button" title="Layout & settings" aria-label="Layout and settings" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((value) => !value)}>
+              <Settings size={17} />
+            </button>
+            {settingsOpen && (
+              <div className="settingsPanel">
+                <div className="settingsLabel">Layout</div>
+                <div className="settingsGroup">
+                  {layoutOptions.map(({ key, label, Icon }) => (
+                    <button className={layout === key ? 'settingsOption active' : 'settingsOption'} type="button" key={key} onClick={() => setLayout(key)}>
+                      <span><Icon size={17} />{label}</span>
+                      {layout === key && <Check size={15} />}
+                    </button>
+                  ))}
+                </div>
+                <div className="settingsLabel">Density</div>
+                <div className="settingsGroup">
+                  {densityOptions.map(({ key, label, Icon }) => (
+                    <button className={density === key ? 'settingsOption active' : 'settingsOption'} type="button" key={key} onClick={() => setDensity(key)}>
+                      <span><Icon size={17} />{label}</span>
+                      {density === key && <Check size={15} />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-          <label className="sortControl">
-            <span>Sort</span>
-            <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-              <option value="time">Chronological</option>
-              <option value="score">Score</option>
-            </select>
-          </label>
-          <label className="sortControl">
-            <span>Order</span>
-            <select value={sortDir} onChange={(event) => setSortDir(event.target.value)}>
-              <option value="desc">Descending</option>
-              <option value="asc">Ascending</option>
-            </select>
-          </label>
           {!auth.connected && (
             <a className="button secondary" href={api.googleAuthUrl}>
               Connect Gmail
             </a>
           )}
-          <button className="button" type="button" disabled={!auth.connected || syncing} onClick={sync}>
-            <RefreshCw size={16} className={syncing ? 'spin' : ''} />
-            {syncing ? 'Syncing' : 'Sync'}
-          </button>
         </div>
       </header>
 
@@ -144,12 +218,52 @@ export default function App() {
       {loading && <div className="notice">Loading dashboard...</div>}
 
       {!loading && (
-        <main className="dashboardGrid">
-          <Section title="Today Queue" count={todayQueue.length} tone="primary">
+        <>
+          <div className="dashboardIntro">
+            <div>
+              <h2>Triaged inbox</h2>
+              <p>
+                {summary.total || 0} messages · <strong>{(summary.todayQueue || 0) + (summary.suspiciousReview || 0)} need attention</strong>
+              </p>
+            </div>
+            <div className="dashboardControls">
+              <span className="layoutStatus">{layoutLabel} · {densityLabel}</span>
+              <div className="sortWrap">
+                <button className={sortOpen ? 'sortButton active' : 'sortButton'} type="button" aria-expanded={sortOpen} onClick={() => setSortOpen((value) => !value)}>
+                  <span>{sortLabel}</span>
+                  <ChevronDown size={13} />
+                </button>
+                {sortOpen && (
+                  <div className="sortPanel">
+                    <div className="settingsLabel">Sort by</div>
+                    <div className="settingsGroup">
+                      {sortOptions.map((option) => (
+                        <button
+                          className={sortKey === option.key ? 'settingsOption active' : 'settingsOption'}
+                          type="button"
+                          key={option.key}
+                          onClick={() => {
+                            setSortBy(option.sortBy);
+                            setSortDir(option.sortDir);
+                            setSortOpen(false);
+                          }}
+                        >
+                          <span>{option.label}</span>
+                          {sortKey === option.key && <Check size={15} />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          <main className="dashboardGrid">
+          <Section title="Today Queue" count={todayQueue.length} tone="primary" collapsed={Boolean(collapsed.today)} onToggle={sectionToggle('today')}>
             {todayQueue.length ? (
               <div className="emailList">
                 {todayQueue.map((email) => (
-                  <EmailCard key={email.id} email={email} onFeedback={onFeedback} onDelete={onDelete} onOpen={onOpen} />
+                  <EmailCard key={email.id} email={email} onFeedback={onFeedback} onDelete={onDelete} onMove={onMove} onOpen={onOpen} compact={compactCards} />
                 ))}
               </div>
             ) : (
@@ -161,11 +275,13 @@ export default function App() {
             title="Suspicious / Review"
             count={dashboard?.suspiciousReview?.length || 0}
             tone="danger"
+            collapsed={Boolean(collapsed.review)}
+            onToggle={sectionToggle('review')}
           >
             {suspiciousReview.length ? (
               <div className="emailList">
                 {suspiciousReview.map((email) => (
-                  <EmailCard key={email.id} email={email} onFeedback={onFeedback} onDelete={onDelete} onOpen={onOpen} compact />
+                  <EmailCard key={email.id} email={email} onFeedback={onFeedback} onDelete={onDelete} onMove={onMove} onOpen={onOpen} compact={compactCards} />
                 ))}
               </div>
             ) : (
@@ -173,28 +289,24 @@ export default function App() {
             )}
           </Section>
 
-          <Section title="Grouped Noise" count={dashboard?.groupedNoise?.length || 0} tone="quiet">
-            {groupedNoise.length ? (
-              <div className="noiseGroups">
-                {groupedNoise.map((group) => (
-                  <details className="noiseGroup" key={group.key} open>
-                    <summary>
-                      <span>{groupLabels[group.key] || group.key}</span>
-                      <strong>{group.count}</strong>
-                    </summary>
-                    <div className="emailList compact">
-                      {group.items.map((email) => (
-                        <EmailCard key={email.id} email={email} onFeedback={onFeedback} onDelete={onDelete} onOpen={onOpen} compact />
-                      ))}
-                    </div>
-                  </details>
+          {groupedNoise.map((group) => (
+            <Section
+              key={group.key}
+              title={groupLabels[group.key] || group.key}
+              count={group.count}
+              tone={group.key}
+              collapsed={Boolean(collapsed[group.key])}
+              onToggle={sectionToggle(group.key)}
+            >
+              <div className="emailList">
+                {group.items.map((email) => (
+                  <EmailCard key={email.id} email={email} onFeedback={onFeedback} onDelete={onDelete} onMove={onMove} onOpen={onOpen} compact={compactCards} />
                 ))}
               </div>
-            ) : (
-              <EmptyState text="No grouped low-priority mail yet." />
-            )}
-          </Section>
-        </main>
+            </Section>
+          ))}
+          </main>
+        </>
       )}
 
       {viewer.open && (

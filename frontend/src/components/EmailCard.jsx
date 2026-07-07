@@ -1,6 +1,17 @@
-import { AlertTriangle, ChevronDown, ChevronRight, ExternalLink, MailOpen, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ChevronRight, ExternalLink, Flag, FolderInput, MailOpen, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { FeedbackButtons } from './FeedbackButtons.jsx';
+
+const categoryOptions = [
+  ['urgent', 'Urgent'],
+  ['suspicious', 'Suspicious'],
+  ['important', 'Important'],
+  ['low', 'Notification'],
+  ['newsletter', 'Newsletter'],
+  ['marketing', 'Marketing'],
+  ['billing', 'Billing'],
+  ['normal', 'Normal']
+];
 
 const categoryLabels = {
   urgent: 'Urgent',
@@ -13,9 +24,11 @@ const categoryLabels = {
   suspicious: 'Suspicious'
 };
 
-export function EmailCard({ email, onFeedback, onDelete, onOpen, compact = false }) {
+export function EmailCard({ email, onFeedback, onDelete, onMove, onOpen, compact = false }) {
   const [open, setOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [moving, setMoving] = useState(false);
   const date = email.timestamp ? new Date(email.timestamp) : null;
   const gmailUrl = `https://mail.google.com/mail/u/0/#all/${email.thread_id || email.id}`;
 
@@ -26,6 +39,16 @@ export function EmailCard({ email, onFeedback, onDelete, onOpen, compact = false
       await onDelete(email.id);
     } finally {
       setDeleting(false);
+    }
+  }
+
+  async function moveEmail(category) {
+    setMoving(true);
+    try {
+      await onMove(email.id, category);
+      setMoveOpen(false);
+    } finally {
+      setMoving(false);
     }
   }
 
@@ -58,9 +81,35 @@ export function EmailCard({ email, onFeedback, onDelete, onOpen, compact = false
             {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
             Why
           </button>
-          <button className="iconButton" type="button" aria-label="View email" title="View email" onClick={() => onOpen(email.id)}>
+          <button className="actionButton" type="button" onClick={() => onOpen(email.id)}>
             <MailOpen size={16} />
+            Open
           </button>
+          {['urgent', 'important'].includes(email.category) && (
+            <button className="actionButton" type="button" onClick={() => moveEmail('normal')}>
+              <Check size={16} />
+              Done
+            </button>
+          )}
+          <div className="moveWrap">
+            <button className="actionButton" type="button" disabled={moving} onClick={() => setMoveOpen((value) => !value)}>
+              <FolderInput size={16} />
+              Move
+            </button>
+            {moveOpen && (
+              <div className="movePanel">
+                <div className="settingsLabel">Move to</div>
+                {categoryOptions
+                  .filter(([category]) => category !== email.category)
+                  .map(([category, label]) => (
+                    <button className="moveOption" type="button" key={category} onClick={() => moveEmail(category)}>
+                      <span className={`categoryDot ${category}`} />
+                      {label}
+                    </button>
+                  ))}
+              </div>
+            )}
+          </div>
           <a className="iconButton" href={gmailUrl} target="_blank" rel="noreferrer" aria-label="Open in Gmail" title="Open in Gmail">
             <ExternalLink size={16} />
           </a>
@@ -68,7 +117,13 @@ export function EmailCard({ email, onFeedback, onDelete, onOpen, compact = false
             <Trash2 size={16} />
           </button>
         </div>
-        <FeedbackButtons messageId={email.id} onFeedback={onFeedback} />
+        <div className="cardRightActions">
+          <FeedbackButtons messageId={email.id} onFeedback={onFeedback} />
+          <button className="actionButton danger" type="button" disabled={moving || email.category === 'suspicious'} onClick={() => moveEmail('suspicious')}>
+            <Flag size={16} />
+            Report
+          </button>
+        </div>
       </div>
 
       {open && (

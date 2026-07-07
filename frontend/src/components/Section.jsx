@@ -1,12 +1,11 @@
-export function Section({ title, count, children, tone = 'default' }) {
+export function Section({ title, count, children, tone = 'default', collapsed = false, onToggle }) {
   return (
     <section className={`section ${tone}`}>
-      <div className="sectionHeader">
+      <button className="sectionHeader" type="button" onClick={onToggle} disabled={!onToggle}>
         <h2>{title}</h2>
         <span>{count}</span>
-      </div>
-      {children}
+      </button>
+      {!collapsed && children}
     </section>
   );
 }
-

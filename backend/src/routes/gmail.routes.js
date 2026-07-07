@@ -3,8 +3,10 @@ import { config } from '../config.js';
 import { gmailClient, getMessage, listRecentInboxMessages } from '../gmail/client.js';
 import { applyClassification } from '../gmail/labels.js';
 import { normalizeGmailMessage } from '../gmail/normalize.js';
-import { classifyEmail } from '../triage/engine.js';
+import { classifyEmail, groupKey, recommendedActionForCategory, scoreForCategory } from '../triage/engine.js';
 import { classifyEmailWithLlm } from '../triage/llm.js';
+
+const categories = ['urgent', 'important', 'normal', 'low', 'newsletter', 'marketing', 'billing', 'suspicious'];
 
 function requireTokens(store) {
   const tokens = store.getTokens();
@@ -53,7 +55,8 @@ async function processRecentMessages(store) {
     processed.push(persisted);
   }
 
-  return { processed, skipped, total: messageRefs.length };
+  const lastSyncedAt = await store.markSynced();
+  return { processed, skipped, total: messageRefs.length, lastSyncedAt };
 }
 
 export function createGmailRouter(store) {
@@ -81,6 +84,29 @@ export function createGmailRouter(store) {
       await gmail.users.messages.trash({ userId: 'me', id: req.params.id });
       await store.deleteMessage(req.params.id);
       res.json({ deleted: true });
+    } catch (error) {
+      res.status(error.status || 500).json({ error: error.message });
+    }
+  });
+
+  router.patch('/messages/:id/category', async (req, res) => {
+    try {
+      const message = store.getMessage(req.params.id);
+      if (!message) {
+        return res.status(404).json({ error: 'Message not found' });
+      }
+      const { category } = req.body || {};
+      if (!categories.includes(category)) {
+        return res.status(400).json({ error: 'Valid category is required' });
+      }
+      const updated = await store.updateMessage(req.params.id, {
+        category,
+        group_key: groupKey(category),
+        recommended_action: recommendedActionForCategory(category),
+        priority_score: scoreForCategory(category, message.priority_score),
+        reclassified_at: new Date().toISOString()
+      });
+      res.json(updated);
     } catch (error) {
       res.status(error.status || 500).json({ error: error.message });
     }

@@ -62,6 +62,7 @@ export function createDashboardRouter(store) {
     );
 
     res.json({
+      lastSyncedAt: store.getLastSyncedAt(),
       summary: {
         total: messages.length,
         todayQueue: todayQueue.length,
