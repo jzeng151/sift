@@ -43,6 +43,10 @@ function scoreOrFallback(score, fallback) {
   return Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : fallback;
 }
 
+function explanationFromLlm(decision, fallback) {
+  return decision.reason?.trim() ? [decision.reason.trim()] : fallback;
+}
+
 function extractOutputText(data) {
   if (data.output_text) return data.output_text;
   for (const item of data.output || []) {
@@ -62,7 +66,7 @@ export function applyLlmDecision(baseClassification, decision) {
       llm_category: normalizeCategory(decision.category),
       llm_confidence: decision.confidence,
       llm_reason: decision.reason,
-      explanation: [...baseClassification.explanation, 'LLM kept rules-based suspicious classification']
+      explanation: baseClassification.explanation
     };
   }
 
@@ -84,7 +88,7 @@ export function applyLlmDecision(baseClassification, decision) {
     llm_urgency_score: urgency_score,
     llm_confidence: decision.confidence,
     llm_reason: decision.reason,
-    explanation: [...baseClassification.explanation, `LLM classification: ${decision.reason}`]
+    explanation: explanationFromLlm(decision, baseClassification.explanation)
   };
 }
 
@@ -106,7 +110,7 @@ export async function classifyEmailWithLlm(email, baseClassification) {
           {
             role: 'system',
             content:
-              'Classify one email for an inbox triage app. Pick the category that best describes the sender intent, not just keywords. Newsletter is recurring editorial/digest content. Notification is automated account, workflow, document sharing, scheduling, or status mail. Marketing is promotional, sales, product activation, or re-engagement mail. Billing is receipts, invoices, statements, charges, subscription, or payment confirmations. Urgent and important require human attention. Suspicious is likely phishing or unsafe. Return JSON only. Set priority_score within the supplied score_bounds for the chosen category. Set risk_score and urgency_score from 0 to 100.'
+              'Classify one email for an inbox triage app. Pick the category that best describes the sender intent, not just keywords. Newsletter is recurring editorial/digest content. Notification is automated account, workflow, document sharing, scheduling, or status mail. Marketing is promotional, sales, product activation, or re-engagement mail. Billing is receipts, invoices, statements, charges, subscription, or payment confirmations. Urgent and important require human attention. Suspicious is likely phishing or unsafe. Return JSON only. Set priority_score within the supplied score_bounds for the chosen category. Set risk_score and urgency_score from 0 to 100. Write reason as the user-facing explanation for why this email belongs in the chosen category.'
           },
           {
             role: 'user',

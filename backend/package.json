@@ -9,7 +9,7 @@
     "start": "node src/server.js",
     "smtp:mock": "node scripts/mock-smtp-server.js",
     "send:mock-email": "node scripts/send-mock-email.js",
-    "test": "node src/triage/engine.test.js && node src/triage/llm.test.js && node src/gmail/labels.test.js"
+    "test": "node src/triage/engine.test.js && node src/triage/llm.test.js && node src/gmail/labels.test.js && node src/routes/dashboard.routes.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

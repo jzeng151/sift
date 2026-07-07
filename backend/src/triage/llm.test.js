@@ -31,6 +31,7 @@ assert.equal(sharedDoc.risk_score, 8);
 assert.equal(sharedDoc.urgency_score, 22);
 assert.equal(sharedDoc.llm_risk_score, 8);
 assert.equal(sharedDoc.llm_urgency_score, 22);
+assert.deepEqual(sharedDoc.explanation, ['A document was shared with the recipient.']);
 
 const important = applyLlmDecision(base, {
   category: 'important',
@@ -44,6 +45,16 @@ assert.equal(important.priority_score, 60);
 assert.equal(important.risk_score, base.risk_score);
 assert.equal(important.urgency_score, base.urgency_score);
 assert.equal(important.llm_priority_score, 60);
+assert.deepEqual(important.explanation, ['Needs a human decision.']);
+
+const noReason = applyLlmDecision(base, {
+  category: 'important',
+  priority_score: 66,
+  confidence: 0.86,
+  reason: '  '
+});
+
+assert.deepEqual(noReason.explanation, base.explanation);
 
 const suspicious = applyLlmDecision(
   { ...base, category: 'suspicious', risk_score: 80, recommended_action: 'quarantine' },
@@ -52,3 +63,4 @@ const suspicious = applyLlmDecision(
 
 assert.equal(suspicious.category, 'suspicious');
 assert.equal(suspicious.recommended_action, 'quarantine');
+assert.deepEqual(suspicious.explanation, base.explanation);

@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Columns3, Filter, List, Menu, Moon, RefreshCw, Rows3, Settings, Sun } from 'lucide-react';
+import { Bell, CalendarClock, Check, ChevronDown, Columns3, Filter, List, Megaphone, Menu, Moon, Newspaper, ReceiptText, RefreshCw, Rows3, Settings, ShieldAlert, Star, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import { EmailCard } from './components/EmailCard.jsx';
@@ -23,6 +23,16 @@ const groupLabels = {
   notifications: 'Notifications',
   marketing: 'Marketing',
   billing: 'Billing'
+};
+
+const sectionDetails = {
+  today: { description: 'Fresh messages worth handling today', Icon: CalendarClock },
+  review: { description: 'Possible phishing or spam', Icon: ShieldAlert },
+  important: { description: 'Personal & worth your attention', Icon: Star },
+  notifications: { description: 'Automated updates & receipts', Icon: Bell },
+  newsletters: { description: 'Subscriptions to read later', Icon: Newspaper },
+  marketing: { description: 'Promotions & offers', Icon: Megaphone },
+  billing: { description: 'Receipts, invoices, and statements', Icon: ReceiptText }
 };
 
 const groupOrder = ['important', 'notifications', 'newsletters', 'marketing', 'billing'];
@@ -259,7 +269,7 @@ export default function App() {
             </div>
           </div>
           <main className="dashboardGrid">
-          <Section title="Today Queue" count={todayQueue.length} tone="primary" collapsed={Boolean(collapsed.today)} onToggle={sectionToggle('today')}>
+          <Section title="Today's Queue" count={todayQueue.length} tone="primary" collapsed={Boolean(collapsed.today)} onToggle={sectionToggle('today')} {...sectionDetails.today}>
             {todayQueue.length ? (
               <div className="emailList">
                 {todayQueue.map((email) => (
@@ -277,6 +287,7 @@ export default function App() {
             tone="danger"
             collapsed={Boolean(collapsed.review)}
             onToggle={sectionToggle('review')}
+            {...sectionDetails.review}
           >
             {suspiciousReview.length ? (
               <div className="emailList">
@@ -297,6 +308,7 @@ export default function App() {
               tone={group.key}
               collapsed={Boolean(collapsed[group.key])}
               onToggle={sectionToggle(group.key)}
+              {...sectionDetails[group.key]}
             >
               <div className="emailList">
                 {group.items.map((email) => (

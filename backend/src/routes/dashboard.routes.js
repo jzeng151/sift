@@ -7,6 +7,10 @@ function isToday(timestamp) {
   return date.toDateString() === now.toDateString();
 }
 
+export function isTodayQueueMessage(message) {
+  return isToday(message.timestamp) && ['urgent', 'important', 'normal'].includes(message.category);
+}
+
 function groupNoise(messages) {
   const groups = new Map();
   for (const message of messages) {
@@ -49,15 +53,11 @@ export function createDashboardRouter(store) {
       .sort((a, b) => b.risk_score - a.risk_score);
 
     const todayQueue = messages
-      .filter((message) => {
-        return (
-          isToday(message.timestamp) &&
-          ['urgent', 'normal'].includes(message.category)
-        );
-      })
+      .filter(isTodayQueueMessage)
       .sort((a, b) => b.priority_score - a.priority_score);
 
     const noiseMessages = messages.filter((message) =>
+      !isTodayQueueMessage(message) &&
       ['important', 'newsletter', 'low', 'marketing', 'billing'].includes(message.category)
     );
 
