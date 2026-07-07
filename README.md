@@ -2,7 +2,7 @@
 
 Inbox Signal is an AI-assisted Gmail decision layer. It ingests recent Gmail messages, classifies priority and risk with explainable heuristic rules, writes Gmail labels, and shows a focused dashboard with Today Queue, Grouped Noise, and Suspicious / Review sections.
 
-This MVP is intentionally not an email client. It does not send, reply to, compose, or delete email.
+This MVP is intentionally not a full email client. It does not send, reply to, or compose email. Dashboard delete actions move messages to Gmail trash.
 
 ## Project Structure
 
@@ -71,6 +71,31 @@ The MVP requests Gmail read and modify scopes so it can read recent messages and
 4. Click `Sync`.
 5. Review classified messages in the dashboard.
 6. Use thumbs up/down feedback on classification correctness.
+
+## Demo Email Tools
+
+Insert a plain-text mock email into the connected Gmail inbox:
+
+```bash
+npm run send:mock-email --workspace backend -- \
+  --from "Duolingo Accounts <accounts@duo1ingo-security.invalid>" \
+  --subject "Action required for your account" \
+  --body-file backend/message.txt
+```
+
+Then click `Sync` in the dashboard.
+
+Start a local SMTP sink for testing SMTP clients without sending real mail:
+
+```bash
+npm run smtp:mock --workspace backend
+```
+
+It listens on `127.0.0.1:2525` and prints received messages to the terminal. Override the port with:
+
+```bash
+SMTP_PORT=2526 npm run smtp:mock --workspace backend
+```
 
 ## Gmail Labels
 
