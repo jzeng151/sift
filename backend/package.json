@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "nodemon --watch src src/server.js",
     "start": "node src/server.js",
+    "send:mock-email": "node scripts/send-mock-email.js",
     "test": "node src/triage/engine.test.js && node src/triage/llm.test.js && node src/gmail/labels.test.js"
   },
   "dependencies": {
